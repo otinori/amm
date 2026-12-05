@@ -39,3 +39,10 @@
 #### Scenario: 他ユーザーからの接続
 - **WHEN** 別ユーザーがランチャーの IPC へ接続を試みる
 - **THEN** 接続は拒否され、`run`/`stop` は実行されない
+
+### Requirement: 子プロセスへの接続(attach)
+`amm-launch attach <id>` は常駐ランチャーが保持する子の PTY へ現在の端末を接続し、入出力・ウィンドウサイズ変更・Ctrl+C を中継しなければならない (SHALL)。接続を切っても子プロセスは終了しない。
+
+#### Scenario: 切断しても継続
+- **WHEN** attach 中にデタッチする
+- **THEN** 子は動作を継続し、再度 attach できる
