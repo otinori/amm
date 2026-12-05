@@ -36,6 +36,7 @@ dependencies = [
 name = "amm"
 version = "1.2.0"
 dependencies = [
+ "amm-recall",
  "encoding_rs",
  "libc",
  "log",
@@ -54,6 +55,15 @@ dependencies = [
  "tokio",
  "uuid",
  "windows",
+]
+
+[[package]]
+name = "amm-recall"
+version = "0.1.0"
+dependencies = [
+ "regex",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

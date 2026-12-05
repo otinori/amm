@@ -35,6 +35,9 @@ listen('amm-pane-opened', (event) => {
     // へ変更済み(ユーザー要望2026-08-04)でこの値には依存しない。null for
     // ad-hoc panes with no profile.
     pane.profileName = profileName ?? null;
+    // context-recall: stable (profile, slot) key - slot = launch sequence of this profile (not the pane id, which changes every restart).
+    pane.slot = nextRecallSlot(pane.profileName);
+    refreshGoalTooltip(pane);
     // Grid layout replaces free positioning: geometry's x/y/w/h (if any) is
     // no longer used to place the pane - it's simply appended to `panes`
     // (already done inside createPane()) and the grid recomputes for the

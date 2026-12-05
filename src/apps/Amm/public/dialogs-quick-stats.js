@@ -365,6 +365,7 @@ function sendSharedInputToPane(pane) {
   sendToPaneFiltered(pane, sel.text);
   consumeSendText(sel);
   invoke('add_to_history', { text: sel.text });
+  recordInstruction([pane], sel.text);
   bringToFront(pane);
   setActivePane(pane);
   pane.term.focus();

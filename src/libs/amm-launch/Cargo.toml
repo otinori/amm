@@ -1,0 +1,26 @@
+[package]
+name = "amm-launch"
+version = "0.1.0"
+edition = "2021"
+description = "amm GUI-less resident launcher: starts claude/codex etc. from amm profiles as children of one process"
+license = "Apache-2.0"
+
+[lib]
+name = "amm_launch"
+path = "src/lib.rs"
+
+[[bin]]
+name = "amm-launch"
+path = "src/main.rs"
+
+[dependencies]
+amm-profile = { path = "../amm-profile" }
+portable-pty = "0.9"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+tempfile = "3"

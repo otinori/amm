@@ -131,6 +131,7 @@ promptInput.addEventListener('keydown', (e) => {
     sendToPaneFiltered(target, sel.text);
     if (CLEAR_INPUT_AFTER_TARGETED_SEND) consumeSendText(sel);
     invoke('add_to_history', { text: sel.text });
+    recordInstruction([target], sel.text);
     return;
   }
 
@@ -140,6 +141,7 @@ promptInput.addEventListener('keydown', (e) => {
     aliveOrdered().forEach((p) => sendToPaneFiltered(p, sel.text));
     consumeSendText(sel);
     invoke('add_to_history', { text: sel.text });
+    recordInstruction(aliveOrdered(), sel.text);
     return;
   }
 
@@ -153,6 +155,7 @@ promptInput.addEventListener('keydown', (e) => {
     sendToPaneFiltered(target, sel.text);
     if (CLEAR_INPUT_AFTER_TARGETED_SEND) consumeSendText(sel);
     invoke('add_to_history', { text: sel.text });
+    recordInstruction([target], sel.text);
     return;
   }
 

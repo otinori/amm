@@ -7,6 +7,7 @@ mod gateway;
 mod git_helper;
 mod hook_cli;
 mod input_history;
+mod recall_cmds;
 mod mcp;
 mod mcp_cli;
 mod native_ui;
@@ -231,6 +232,7 @@ pub fn run() {
       h.load();
       h
     })
+    .manage(recall_cmds::RecallState::new())
     .manage(native_ui::TrayState::new(native_ui::load_tray_notify_enabled()))
     .manage(editor_bridge::EditorBridgeState::default())
     .plugin(tauri_plugin_notification::init())
@@ -259,6 +261,11 @@ pub fn run() {
       commands_misc::release_approval_on_activate,
       commands_misc::add_to_history,
       commands_misc::get_recent_history,
+      recall_cmds::recall_record,
+      recall_cmds::recall_timeline,
+      recall_cmds::recall_groups,
+      recall_cmds::recall_set_goal,
+      recall_cmds::recall_clear_all,
       pty::get_pane_working_dir,
       pty::filter_text_for_send,
       commands_misc::git_repo_root,
