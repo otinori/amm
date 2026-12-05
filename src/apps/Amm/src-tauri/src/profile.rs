@@ -992,58 +992,19 @@ fn trusted_paths_file() -> PathBuf {
   crate::app_data_base_dir().join("amm").join("trusted-profiles.json")
 }
 
-#[derive(serde::Serialize, serde::Deserialize, Clone)]
-struct TrustedProfileEntry {
-  path: String,
-  content_hash: String,
+// Trust logic lives in the shared `amm-profile` crate (src/libs/amm-profile) so the
+// GUI and `amm-launch` read/write the byte-identical trusted-profiles.json
+// (path + FNV-1a content hash). Thin wrappers keep this module's API and tests.
+fn load_trusted_entries_from(list_file: &Path) -> Vec<amm_profile::TrustedEntry> {
+  amm_profile::load_entries(list_file)
 }
 
-fn fnv1a_hash(data: &[u8]) -> String {
-  const FNV_OFFSET: u64 = 0xcbf29ce484222325;
-  const FNV_PRIME: u64 = 0x0000_0100_0000_01b3;
-  let mut hash = FNV_OFFSET;
-  for &byte in data {
-    hash ^= byte as u64;
-    hash = hash.wrapping_mul(FNV_PRIME);
-  }
-  format!("{hash:016x}")
-}
-
-fn load_trusted_entries_from(list_file: &Path) -> Vec<TrustedProfileEntry> {
-  std::fs::read_to_string(list_file).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default()
-}
-
-// Testable cores (take the trusted-list file location as a parameter so
-// unit tests can point at a temp file instead of the real
-// %LOCALAPPDATA%\amm\trusted-profiles.json - std::env::set_var isn't
-// process-isolated across Rust's parallel test threads, so that path can't
-// safely be overridden per-test).
 fn is_path_trusted_in(list_file: &Path, path: &Path) -> bool {
-  let Ok(content) = std::fs::read(path) else {
-    return false;
-  };
-  let canon = path.to_string_lossy().to_lowercase();
-  let hash = fnv1a_hash(&content);
-  load_trusted_entries_from(list_file).iter().any(|e| e.path.to_lowercase() == canon && e.content_hash == hash)
+  amm_profile::is_trusted_in(list_file, path)
 }
 
 fn mark_path_trusted_in(list_file: &Path, path: &Path) {
-  let Ok(content) = std::fs::read(path) else {
-    return;
-  };
-  let hash = fnv1a_hash(&content);
-  let canon = path.to_string_lossy().to_string();
-  let mut list = load_trusted_entries_from(list_file);
-  // Replace any stale entry for the same path (re-approving updates the
-  // trusted hash to the current content rather than leaving the old one).
-  list.retain(|e| !e.path.eq_ignore_ascii_case(&canon));
-  list.push(TrustedProfileEntry { path: canon, content_hash: hash });
-  if let Some(dir) = list_file.parent() {
-    let _ = std::fs::create_dir_all(dir);
-  }
-  if let Ok(json) = serde_json::to_string_pretty(&list) {
-    let _ = std::fs::write(list_file, json);
-  }
+  let _ = amm_profile::mark_trusted_in(list_file, path);
 }
 
 pub fn is_path_trusted(path: &Path) -> bool {

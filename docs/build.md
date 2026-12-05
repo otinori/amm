@@ -146,6 +146,9 @@ tests/e2e-tauri/                  … Playwright CDP経由の実機GUI検証方�
 | クレート/モジュール | 出力 | 役割 | 依存 |
 |---|---|---|---|
 | `src/apps/Amm/src-tauri`(バイナリ`amm`) | `amm.exe` | GUI本体 + 内蔵MCPサーバ | Tauri v2 / WebView2 |
+| `src/libs/amm-recall` | (ライブラリ) | 文脈復元(指示ログ/ゴールメモ/規則ベース要約/タイムライン)。GUIが path 依存で利用 | 純粋Rust、`cd src/libs/amm-recall && cargo test` でLinuxでもテスト可 |
+| `src/libs/amm-profile` | (ライブラリ) | プロファイル読込+`profiles.amm`信頼確認(GUIと`amm-launch`で共有、Win32非依存) | `cd src/libs/amm-profile && cargo test` |
+| `src/libs/amm-launch` | `amm-launch(.exe)` | GUIなし常駐ランチャー(Unix: UDS+watchdog / Windows: Named Pipe+Job Object) | `cargo build --manifest-path src/libs/amm-launch/Cargo.toml`。`cargo test`(Unix)にE2E(親SIGKILLで子孫全消滅)を含む。Windowsは `cargo check --target x86_64-pc-windows-gnu` でコンパイル確認可 |
 | `src/apps/Amm/src-tauri/src/bin/amm-mcp` | `amm-mcp.exe` | MCP stdio bridge / CLI / REPL | 同一Cargo.toml内、amm本体とはコード共有なし(薄いリレー、旧版と同じ設計) |
 | `src/modules/Amm.PowerShell` | `.psm1`スクリプトモジュール | PowerShell連携(`Open-AmmWindow`等) | コンパイル不要(UDR-amm-20260719T0013-b7e) |
 

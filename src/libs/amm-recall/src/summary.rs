@@ -122,3 +122,19 @@ mod tests {
     assert!(c.get_or_generate("c", 1, &es2, Some("goal")).1, "new instruction -> regenerate");
   }
 }
+
+#[cfg(test)]
+mod perf {
+  use super::*;
+
+  /// acceptance: summary generation within 1 second even for a full log.
+  #[test]
+  fn summary_of_full_log_is_fast() {
+    let es: Vec<InstructionEntry> = (0..2000)
+      .map(|i| InstructionEntry { ts: i, profile: "c".into(), slot: 1, nickname: None, targets: vec![], text: format!("指示 {i} 次にテストを実行して結果を報告") })
+      .collect();
+    let t = std::time::Instant::now();
+    let _ = summarize(&es, Some("goal"));
+    assert!(t.elapsed() < std::time::Duration::from_secs(1));
+  }
+}

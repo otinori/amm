@@ -1,6 +1,5 @@
-#[cfg(unix)]
 fn main() {
-  use amm_launch::{client, daemon, proto::*, watchdog};
+  use amm_launch::{client, daemon, proto::*};
   use std::path::PathBuf;
 
   let args: Vec<String> = std::env::args().skip(1).collect();
@@ -31,7 +30,7 @@ fn main() {
         return p.to_string_lossy().into_owned();
       }
     }
-    let home = std::env::var("HOME").unwrap_or_default();
+    let home = std::env::var("HOME").or_else(|_| std::env::var("USERPROFILE")).unwrap_or_default();
     PathBuf::from(home).join("Documents").join("profiles.amm").to_string_lossy().into_owned()
   };
   let fail = |m: String| -> ! {
@@ -40,7 +39,8 @@ fn main() {
   };
 
   match rest.first().map(String::as_str) {
-    Some("__watchdog") => watchdog::run_watchdog(),
+    #[cfg(unix)]
+    Some("__watchdog") => amm_launch::watchdog::run_watchdog(),
     Some("daemon") => {
       if let Err(e) = daemon::run_daemon(amm_profile::trusted_paths_file()) {
         fail(e)
@@ -105,10 +105,4 @@ fn main() {
     }
     _ => fail(usage.into()),
   }
-}
-
-#[cfg(not(unix))]
-fn main() {
-  eprintln!("amm-launch: Windows is not implemented yet (needs Job Object + Named Pipe support)");
-  std::process::exit(1);
 }

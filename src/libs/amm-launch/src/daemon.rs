@@ -1,11 +1,9 @@
-//! Resident daemon: owns every child CLI (as a PTY), serves the IPC socket.
+//! Resident daemon: owns every child CLI (as a PTY), serves the IPC endpoint.
+use crate::platform::{self, Conn, Group, Guard, Listener};
 use crate::proto::*;
-use crate::sock;
-use crate::watchdog::{self, WatchdogHandle};
 use portable_pty::{native_pty_system, CommandBuilder, MasterPty, PtySize};
 use std::collections::BTreeMap;
 use std::io::{Read, Write};
-use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -14,19 +12,15 @@ use std::time::Duration;
 const SCROLLBACK: usize = 64 * 1024;
 static SIGNALLED: AtomicBool = AtomicBool::new(false);
 
-extern "C" fn on_signal(_: libc::c_int) {
-  SIGNALLED.store(true, Ordering::SeqCst);
-}
-
 struct ChildEntry {
   id: u32,
   profile: String,
   pid: u32,
-  pgid: i32,
+  group: Group,
   master: Mutex<Box<dyn MasterPty + Send>>,
   writer: Mutex<Box<dyn Write + Send>>,
   scroll: Mutex<Vec<u8>>,
-  subs: Mutex<Vec<(u64, UnixStream)>>,
+  subs: Mutex<Vec<(u64, Conn)>>,
   alive: AtomicBool,
 }
 
@@ -34,7 +28,7 @@ struct State {
   children: Mutex<BTreeMap<u32, Arc<ChildEntry>>>,
   next_id: AtomicU32,
   next_sub: AtomicU64,
-  watchdog: Mutex<WatchdogHandle>,
+  guard: Guard,
   shutdown: AtomicBool,
   trust_list: PathBuf,
 }
@@ -53,8 +47,8 @@ pub fn check_trusted(trust_list: &Path, profiles_path: &Path) -> Result<(), Stri
 }
 
 fn expand_home(p: &str) -> PathBuf {
-  if let Some(rest) = p.strip_prefix("~/") {
-    if let Some(h) = std::env::var_os("HOME") {
+  if let Some(rest) = p.strip_prefix("~/").or_else(|| p.strip_prefix("~\\")) {
+    if let Some(h) = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")) {
       return PathBuf::from(h).join(rest);
     }
   }
@@ -62,65 +56,49 @@ fn expand_home(p: &str) -> PathBuf {
 }
 
 pub fn run_daemon(trust_list: PathBuf) -> Result<(), String> {
-  let dir = sock::socket_dir();
-  sock::ensure_private_dir(&dir).map_err(|e| e.to_string())?;
-  let path = sock::socket_path();
-  if path.exists() {
-    if UnixStream::connect(&path).is_ok() {
-      return Err("another amm-launch daemon is already running".into());
-    }
-    let _ = std::fs::remove_file(&path); // stale
-  }
-  // Bind under a tight umask so the socket is never briefly group/world accessible.
-  let old = unsafe { libc::umask(0o177) };
-  let listener = UnixListener::bind(&path);
-  unsafe { libc::umask(old) };
-  let listener = listener.map_err(|e| e.to_string())?;
-  listener.set_nonblocking(true).map_err(|e| e.to_string())?;
-  unsafe {
-    libc::signal(libc::SIGTERM, on_signal as *const () as usize);
-    libc::signal(libc::SIGINT, on_signal as *const () as usize);
-    libc::signal(libc::SIGPIPE, libc::SIG_IGN);
-  }
-  let wd = WatchdogHandle::spawn().map_err(|e| format!("watchdog: {e}"))?;
+  let listener = Listener::bind()?;
+  platform::install_shutdown_signals(&SIGNALLED);
+  // Parent-death protection FIRST: no child may exist outside it.
+  let guard = Guard::new()?;
   let state = Arc::new(State {
     children: Mutex::new(BTreeMap::new()),
     next_id: AtomicU32::new(1),
     next_sub: AtomicU64::new(1),
-    watchdog: Mutex::new(wd),
+    guard,
     shutdown: AtomicBool::new(false),
     trust_list,
   });
+  {
+    let st = state.clone();
+    std::thread::spawn(move || loop {
+      match listener.accept() {
+        Ok(c) => {
+          let st = st.clone();
+          std::thread::spawn(move || handle_conn(c, st));
+        }
+        Err(_) => std::thread::sleep(Duration::from_millis(100)),
+      }
+    });
+  }
   while !SIGNALLED.load(Ordering::SeqCst) && !state.shutdown.load(Ordering::SeqCst) {
-    // watchdog gone -> we must not keep children alive unprotected
-    if !state.watchdog.lock().unwrap_or_else(|e| e.into_inner()).is_alive() {
-      eprintln!("watchdog died; shutting down");
+    if !state.guard.healthy() {
+      eprintln!("protection helper died; shutting down");
       break;
     }
-    match listener.accept() {
-      Ok((s, _)) => {
-        let st = state.clone();
-        std::thread::spawn(move || handle_conn(s, st));
-      }
-      Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => std::thread::sleep(Duration::from_millis(100)),
-      Err(_) => std::thread::sleep(Duration::from_millis(100)),
-    }
+    std::thread::sleep(Duration::from_millis(100));
   }
   kill_all(&state);
-  let _ = std::fs::remove_file(&path);
+  platform::cleanup_endpoint();
   Ok(())
 }
 
 fn kill_all(state: &Arc<State>) {
-  let groups: Vec<i32> = state.children.lock().unwrap_or_else(|e| e.into_inner()).values().filter(|c| c.alive.load(Ordering::SeqCst)).map(|c| c.pgid).collect();
-  watchdog::kill_groups(&groups);
-  let mut wd = state.watchdog.lock().unwrap_or_else(|e| e.into_inner());
-  for g in groups {
-    let _ = wd.del(g);
-  }
+  let children = state.children.lock().unwrap_or_else(|e| e.into_inner());
+  let alive: Vec<&Group> = children.values().filter(|c| c.alive.load(Ordering::SeqCst)).map(|c| &c.group).collect();
+  state.guard.shutdown_all(&alive);
 }
 
-fn read_line(s: &mut UnixStream) -> Option<String> {
+fn read_line(s: &mut Conn) -> Option<String> {
   let mut buf = vec![];
   let mut b = [0u8; 1];
   loop {
@@ -139,19 +117,15 @@ fn read_line(s: &mut UnixStream) -> Option<String> {
   }
 }
 
-fn send(s: &mut UnixStream, r: &Response) {
+fn send(s: &mut Conn, r: &Response) {
   if let Ok(mut j) = serde_json::to_string(r) {
     j.push('\n');
     let _ = s.write_all(j.as_bytes());
   }
 }
 
-fn handle_conn(mut s: UnixStream, state: Arc<State>) {
-  // review S2: only the same OS user may talk to the daemon.
-  if !sock::is_same_user(&s) {
-    return;
-  }
-  let _ = s.set_nonblocking(false);
+fn handle_conn(mut s: Conn, state: Arc<State>) {
+  // review S2: Listener::accept already rejected other OS users / remote clients.
   let Some(line) = read_line(&mut s) else { return };
   let req: Request = match serde_json::from_str(&line) {
     Ok(r) => r,
@@ -176,12 +150,7 @@ fn handle_conn(mut s: UnixStream, state: Arc<State>) {
       let c = state.children.lock().unwrap_or_else(|e| e.into_inner()).get(&id).cloned();
       match c {
         Some(c) if c.alive.load(Ordering::SeqCst) => {
-          let g = c.pgid;
-          unsafe { libc::killpg(g, libc::SIGTERM) };
-          std::thread::spawn(move || {
-            std::thread::sleep(Duration::from_millis(1500));
-            unsafe { libc::killpg(g, libc::SIGKILL) }; // ESRCH if already gone: harmless
-          });
+          state.guard.terminate(&c.group);
           send(&mut s, &Response::ok())
         }
         Some(_) => send(&mut s, &Response::err("already exited")),
@@ -217,19 +186,19 @@ fn do_run(state: &Arc<State>, profile: &str, profiles_path: &str, cwd: Option<&s
   let mut child = pair.slave.spawn_command(cmd).map_err(|e| format!("spawn {exe}: {e}"))?;
   drop(pair.slave);
   let pid = child.process_id().ok_or("no pid")?;
-  let pgid = pid as i32; // portable-pty makes the child a session/group leader (setsid)
+  #[cfg(windows)]
+  let raw: Option<isize> = child.as_raw_handle().map(|h| h as isize);
+  #[cfg(not(windows))]
+  let raw: Option<isize> = None;
   let reader = pair.master.try_clone_reader().map_err(|e| e.to_string())?;
   let writer = pair.master.take_writer().map_err(|e| e.to_string())?;
-  state.watchdog.lock().unwrap_or_else(|e| e.into_inner()).add(pgid).map_err(|e| {
-    unsafe { libc::killpg(pgid, libc::SIGKILL) };
-    format!("watchdog registration failed (child killed): {e}")
-  })?;
+  let group = state.guard.protect(pid, raw)?;
   let id = state.next_id.fetch_add(1, Ordering::SeqCst);
   let entry = Arc::new(ChildEntry {
     id,
     profile: p.name.clone(),
     pid,
-    pgid,
+    group,
     master: Mutex::new(pair.master),
     writer: Mutex::new(writer),
     scroll: Mutex::new(vec![]),
@@ -242,13 +211,11 @@ fn do_run(state: &Arc<State>, profile: &str, profiles_path: &str, cwd: Option<&s
     pump_output(reader, &entry);
     let _ = child.wait();
     entry.alive.store(false, Ordering::SeqCst);
-    // reap leftovers of the group, then stop watching it (avoids pgid reuse hazards)
-    unsafe { libc::killpg(entry.pgid, libc::SIGKILL) };
-    let _ = st.watchdog.lock().unwrap_or_else(|e| e.into_inner()).del(entry.pgid);
+    st.guard.release(&entry.group);
     let mut subs = entry.subs.lock().unwrap_or_else(|e| e.into_inner());
     for (_, s) in subs.iter_mut() {
       let _ = write_frame(s, F_EXIT, &[]);
-      let _ = s.shutdown(std::net::Shutdown::Both);
+      s.shutdown();
     }
     subs.clear();
   });
@@ -275,7 +242,7 @@ fn pump_output(mut reader: Box<dyn Read + Send>, e: &Arc<ChildEntry>) {
   }
 }
 
-fn do_attach(mut s: UnixStream, state: &Arc<State>, id: u32, rows: u16, cols: u16) {
+fn do_attach(mut s: Conn, state: &Arc<State>, id: u32, rows: u16, cols: u16) {
   let Some(c) = state.children.lock().unwrap_or_else(|e| e.into_inner()).get(&id).cloned() else {
     return send(&mut s, &Response::err(format!("no such id: {id}")));
   };
@@ -291,7 +258,7 @@ fn do_attach(mut s: UnixStream, state: &Arc<State>, id: u32, rows: u16, cols: u1
     // replay scrollback and register under the same lock so no output is lost/duplicated
     let sc = c.scroll.lock().unwrap_or_else(|e| e.into_inner());
     let Ok(mut w) = s.try_clone() else { return };
-    let _ = w.set_write_timeout(Some(Duration::from_millis(500)));
+    w.set_write_timeout(Some(Duration::from_millis(500)));
     if write_frame(&mut w, F_DATA, &sc).is_err() {
       return;
     }

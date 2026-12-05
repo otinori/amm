@@ -66,9 +66,22 @@ if errorlevel 1 (
 )
 
 echo.
+echo === Building amm-launch (GUI-less resident launcher) ===
+cargo build --release --manifest-path src\libs\amm-launch\Cargo.toml
+if errorlevel 1 (
+  echo.
+  echo *** amm-launch build failed ***
+  exit /b 1
+)
+REM Staged into src-tauri\resources so tauri's bundle.resources ("resources/*" -> "./")
+REM ships it next to amm.exe in the NSIS/MSI installers.
+copy /y artifacts\target\release\amm-launch.exe src\apps\Amm\src-tauri\resources\ >nul
+
+echo.
 echo === Assembling artifacts\publish\tauri-windows\out ===
 copy /y artifacts\target\release\amm.exe artifacts\publish\tauri-windows\out\ >nul
 copy /y artifacts\target\release\amm-mcp.exe artifacts\publish\tauri-windows\out\ >nul
+copy /y artifacts\target\release\amm-launch.exe artifacts\publish\tauri-windows\out\ >nul
 xcopy /y /i /e src\modules\Amm.PowerShell artifacts\publish\tauri-windows\out\Amm.PowerShell\ >nul
 copy /y src\apps\Amm\profiles.amm artifacts\publish\tauri-windows\out\ >nul
 copy /y docs\manual\user-guide\usage.md artifacts\publish\tauri-windows\out\ >nul

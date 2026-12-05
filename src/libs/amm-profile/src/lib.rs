@@ -28,9 +28,9 @@ pub fn trusted_paths_file() -> PathBuf {
 }
 
 #[derive(Serialize, Deserialize, Clone)]
-struct TrustedEntry {
-  path: String,
-  content_hash: String,
+pub struct TrustedEntry {
+  pub path: String,
+  pub content_hash: String,
 }
 
 fn fnv1a_hash(data: &[u8]) -> String {
@@ -42,7 +42,7 @@ fn fnv1a_hash(data: &[u8]) -> String {
   format!("{hash:016x}")
 }
 
-fn load_entries(list: &Path) -> Vec<TrustedEntry> {
+pub fn load_entries(list: &Path) -> Vec<TrustedEntry> {
   std::fs::read_to_string(list).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default()
 }
 

@@ -61,8 +61,13 @@ check_amm_binary_size() {
 check_amm_binary_size "after cargo build"
 
 echo
-echo "=== Staging amm-mcp ==="
+echo "=== Building amm-launch (GUI-less resident launcher) ==="
+cargo build --release --manifest-path src/libs/amm-launch/Cargo.toml
+
+echo
+echo "=== Staging amm-mcp + amm-launch ==="
 cp artifacts/target/release/amm-mcp "$STAGE_DIR/"
+cp artifacts/target/release/amm-launch "$STAGE_DIR/"
 
 echo
 echo "=== Assembling artifacts/publish/tauri-macos/out ==="

@@ -18,8 +18,10 @@
 - [9. amm-mcp (MCP / CLI / REPL)](#9-amm-mcp-mcp--cli--repl)
 - [10. Amm.PowerShell モジュール](#10-ammpowershell-モジュール)
 - [11. MCP ゲートウェイ](#11-mcp-ゲートウェイ)
-- [12. ファイル配置 (ユーザーごと)](#12-ファイル配置-ユーザーごと)
-- [13. トラブルシュート](#13-トラブルシュート)
+- [12. 文脈の復元](#12-文脈の復元どのペインで何を指示したか思い出す)
+- [13. amm-launch（GUI なしの常駐ランチャー）](#13-amm-launchgui-なしの常駐ランチャー)
+- [14. ファイル配置 (ユーザーごと)](#14-ファイル配置-ユーザーごと)
+- [15. トラブルシュート](#15-トラブルシュート)
 
 ---
 
@@ -306,7 +308,7 @@ Notification hook の permission_prompt/elicitation_dialog、OSC9 由来の atte
 | `waitPatterns` | string[] | 共通デフォルト | 入力待ち判定の正規表現 |
 | `initialCommands` | string[] | `[]` | PTY 起動直後に順次送信するコマンド列 |
 | `ctrlCCopyOnSelection` | bool | `true` | Ctrl+C を選択時はコピー、なしなら `^C` 送信 |
-| `sessionLog` | bool | `false` | セッションログを平文で追記（[§12](#12-ファイル配置-ユーザーごと)）。機微データでは無効推奨 |
+| `sessionLog` | bool | `false` | セッションログを平文で追記（[§14](#14-ファイル配置-ユーザーごと)）。機微データでは無効推奨 |
 | `theme` | object? | `null` | xterm.js の theme オプション |
 | `closeOnExit` | bool | `true` | 子プロセス終了時にペインも自動クローズ |
 | `autoStartCount` | int | `0` | アプリ起動時にこの profile を何個自動起動するか |
@@ -319,7 +321,7 @@ Notification hook の permission_prompt/elicitation_dialog、OSC9 由来の atte
 | `fontSize` | int? | `null` | xterm.js のフォントサイズ (px) 既定値 |
 | `titleBarColor` | string? | `null` | このコマンドのペインタイトルバー色（CSS color 文字列）。`null` でコマンドタイプのプリセット色、それも無ければ既定色 |
 
-送信前のテキスト整形（連続空行の圧縮・コメント行スキップ接頭辞）とクイック送信定型文は、**profiles.amm ではなくアプリ全体設定**に移動した（[§3.4「全般設定」](#34-設定--ai設定-)、[§12](#12-ファイル配置-ユーザーごと) の `format-settings.json` / `quick-prompts.json` 参照）。
+送信前のテキスト整形（連続空行の圧縮・コメント行スキップ接頭辞）とクイック送信定型文は、**profiles.amm ではなくアプリ全体設定**に移動した（[§3.4「全般設定」](#34-設定--ai設定-)、[§14](#14-ファイル配置-ユーザーごと) の `format-settings.json` / `quick-prompts.json` 参照）。
 
 ### 8.2 mcpServers（トップレベル、ファイル固有の MCP ゲートウェイ設定）
 
@@ -616,7 +618,35 @@ MCP クライアントから `tools/list` を呼ぶと、amm 組み込みツー�
 
 ---
 
-## 12. ファイル配置 (ユーザーごと)
+## 12. 文脈の復元（どのペインで何を指示したか思い出す）
+
+`Ctrl+Shift+L` で「文脈の復元」ダイアログが開きます。
+
+- **ペイン別**: プロファイル+起動連番ごとに「目的 / 現在地 / 次の一手」を表示します（直近の指示から規則で自動抽出。AIは使わず、外部へ一切送信しません）。
+- **ゴールメモ**: 各ペインの欄に手で書けます。ペインのタイトルにマウスを載せると表示されます。amm を再起動しても残ります。
+- **横断タイムライン**: 全ペインの指示を新しい順に表示します。プロファイルで絞り込み、行をクリックすると該当ペインへ移動します。
+- **全ログ削除**: 指示ログ・ゴールメモ・要約を全て消します。
+
+記録は共通入力欄からの送信（Ctrl+S / Ctrl+Shift+S / Ctrl+1〜9 / ペインの右クリック送信）が対象で、全ペイン送信は1件として記録されます。保存は自分だけが読める権限で、既定の保持は30日・2000件です。
+
+## 13. `amm-launch`（GUI なしの常駐ランチャー）
+
+GUI を起動せず、amm のプロファイル（`profiles.amm`）で claude / codex などを子プロセスとして起動・管理します。
+
+```
+amm-launch run <プロファイル名> [--cwd DIR] [--profiles FILE]   起動（常駐プロセスが無ければ自動起動）
+amm-launch ls                                                    一覧
+amm-launch attach <id>                                           端末を接続（Ctrl+] で切断、子は動き続ける）
+amm-launch stop <id>                                             停止（子孫プロセスごと）
+amm-launch trust <profiles.amm>                                  内容を確認して信頼する
+amm-launch shutdown                                              常駐プロセスを終了
+```
+
+- **信頼**: 初めて使う、または内容が変わった `profiles.amm` は `amm-launch trust` で承認するまで起動できません（GUI で承認済みのファイルはそのまま使えます）。
+- **安全**: 接続できるのは同じユーザーだけです。ランチャーが強制終了・クラッシュしても、起動した子プロセスは残らず全て終了します。
+- 対応: macOS / Linux は動作確認済み。Windows 版は実装済みですが実機未確認です。
+
+## 14. ファイル配置 (ユーザーごと)
 
 | 種類 | Windows | macOS |
 |---|---|---|
@@ -636,7 +666,7 @@ Linux では `$XDG_DATA_HOME/amm/`（未設定時 `~/.local/share/amm/`）が使
 
 ---
 
-## 13. トラブルシュート
+## 15. トラブルシュート
 
 ### コマンドが見つからない
 

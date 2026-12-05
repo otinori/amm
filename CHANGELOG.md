@@ -9,7 +9,7 @@ All notable changes to this project are documented here (Keep a Changelog / SemV
 
 ### Added (未検証: GUI は実機確認待ち)
 - 文脈の復元(`Ctrl+Shift+L`): 共通入力欄の送信を (プロファイル, 起動連番) 付きで記録し、ペイン別の目的/現在地/次の一手(規則ベース要約・外部送信なし)、手動ゴールメモ、全ペイン横断タイムライン、全ログ削除を提供(`src/libs/amm-recall`)。
-- `amm-launch`: GUI なしの常駐ランチャー(macOS/Linux)。`run <profile>`/`ls`/`stop`/`attach`/`trust`。信頼済み `profiles.amm` のみ起動、同一ユーザー限定の Unix ソケット、ランチャーが強制終了しても子孫を全終了(`src/libs/amm-launch`)。Windows は未実装。
+- `amm-launch`: GUI なしの常駐ランチャー(macOS/Linux)。`run <profile>`/`ls`/`stop`/`attach`/`trust`。信頼済み `profiles.amm` のみ起動、同一ユーザー限定の Unix ソケット、ランチャーが強制終了しても子孫を全終了(`src/libs/amm-launch`)。Windows 版(Named Pipe+Job Object)も実装済みだが実機未確認。
 
 ### Fixed (未検証)
 - ペインのリサイズ(「並び順をリセット」でのズーム解除、ペイン追加時のグリッド再計算等)直後にターミナル表示が真っ黒(カーソルのみ)になり、既存の出力が見えなくなる不具合の対症療法(`term.refresh()`によるリサイズ後の強制再描画を追加)。ユーザー報告・実機スクリーンショットで再現を確認したが、リリースビルドはdevtoolsフィーチャー未設定でDevToolsが使えず、単一インスタンス制限で独立したCDPデバッグ用インスタンスも起動できなかったため、根本原因の完全な特定・修正確認には至っていない。次回インストール後の実機確認が必要
