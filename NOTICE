@@ -1,0 +1,8 @@
+amm
+Copyright (c) The amm authors.
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+本製品は第三者ソフトウェアを含みます。各ソフトウェアの帰属表示・ライセンス全文は
+THIRD-PARTY-NOTICES.md を参照してください。
+
+（第三者ソフトウェアの一覧は `tools/gen-third-party-notices.py` で生成します。依存を更新したら再実行して THIRD-PARTY-NOTICES.md を更新してください。）
