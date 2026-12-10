@@ -32,10 +32,12 @@ permissions:
 jobs:
   compute-version:
     runs-on: ubuntu-latest
-    # fork からの PR はビルド・公開しない（信頼できないコードに書き込み権限を渡さない）
+    # fork と Dependabot の PR はビルド・公開しない（信頼できないコードに書き込み権限を渡さず、
+    # 依存更新の PR で公開プレリリースを作らない）
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.pull_request.draft == false &&
+       github.event.pull_request.user.login != 'dependabot[bot]' &&
        github.event.pull_request.head.repo.full_name == github.repository)
     outputs:
       prver: ${{ steps.ver.outputs.prver }}
