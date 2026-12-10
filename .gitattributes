@@ -5,3 +5,4 @@
 # (UTF-8 multibyte comments break double-click execution under the console codepage).
 *.cmd text eol=crlf
 *.bat text eol=crlf
+*.sh text eol=lf
