@@ -41,6 +41,9 @@ jobs:
   # 使っており、これを塞ぐと検証用の再実行ができなくなる)。
   compute-version:
     runs-on: ubuntu-latest
+    # 下書きリリースは書き込み権限がないと参照できない（既存の下書きを検出できず毎回再ビルドになる）
+    permissions:
+      contents: write
     outputs:
       semver: ${{ steps.ver.outputs.semver }}
       fourpart: ${{ steps.ver.outputs.fourpart }}
