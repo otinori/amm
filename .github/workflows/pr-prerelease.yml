@@ -11,6 +11,10 @@ on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
+    # アプリ本体とビルド手順を変えた PR だけ試用版を作る（文書・設定だけの PR では公開しない）
+    paths:
+      - 'src/**'
+      - 'tools/**'
   workflow_dispatch:
     inputs:
       pr_number:
