@@ -79,7 +79,7 @@ cargo build -j 2 --manifest-path src/apps/Amm/src-tauri/Cargo.toml
 artifacts/target/debug/amm
 ```
 
-**⚠️ 実機UI検証は必ず`.app`バンドル化+`open`起動で行うこと**。生バイナリの直接execでは、macOSのフォーカス前面化(`osascript activate`)がLaunch Servicesにバンドル登録されていないため失敗する（過去のAvalonia版PoCで発見された既知の罠、`reference/mac-avalonia-poc-lessons/README.md`参照）。
+**⚠️ 実機UI検証は必ず`.app`バンドル化+`open`起動で行うこと**。生バイナリの直接execでは、macOSのフォーカス前面化(`osascript activate`)がLaunch Servicesにバンドル登録されていないため失敗する（過去の試作で発見された既知の罠）。
 
 ### テスト
 
@@ -138,7 +138,6 @@ src/apps/Amm/
 └── resources/                    … インストーラへバンドルするリソースのステージ(.gitkeep以外はgitignore)
 src/modules/Amm.PowerShell/       … PowerShellスクリプトモジュール(.psm1、コンパイル不要)
 tools/publish-tauri.cmd / build-installer-tauri.cmd … publish/インストーラビルドスクリプト
-tests/e2e-tauri/                  … Playwright CDP経由の実機GUI検証方法一式(README.md参照)
 ```
 
 ## サブプロジェクトの境界
