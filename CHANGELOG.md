@@ -14,6 +14,8 @@ All notable changes to this project are documented here (Keep a Changelog / SemV
 - `amm-launch`: GUI なしの常駐ランチャー(macOS/Linux)。`run <profile>`/`ls`/`stop`/`attach`/`trust`。信頼済み `profiles.amm` のみ起動、同一ユーザー限定の Unix ソケット、ランチャーが強制終了しても子孫を全終了(`src/libs/amm-launch`)。Windows 版(Named Pipe+Job Object)も実装済みだが実機未確認。
 
 ### Fixed (未検証)
+- 送信先が処理中のときにキューへ積んだ `amm/sendMessage` が、入力待ちになっても配信されない不具合を修正
+- PowerShell モジュールの `Open-AmmWindow` で作業ディレクトリの指定が反映されない不具合を修正(`working_directory` → `workingDirectory`)
 - セキュリティ: 明示的に開いた(引数・ファイル関連付け)未承認の `.amm` が、確認なしにプロファイルのペイン(`executable`/`args`、`autoStartCount`)を起動していた問題を修正。承認ダイアログにペインの起動コマンド(作業ディレクトリ・自動送信プロンプト含む、件数上限なし)を表示し、承認されるまでバックエンド(`launch_profile_pane`)が自動起動を拒否する。承認は「自動起動する内容の指紋」(SHA-256)に紐づくため、「開く」・インポート・名前を付けて保存・ホットリロードで内容が変わった場合も再承認が必要(承認ダイアログは MCP サーバーの `env`/`headers`、`initialCommands` も表示)。コマンドメニューからの手動起動は対象外
 - セキュリティ: 信頼済み `.amm` の内容ハッシュを FNV-1a から SHA-256 に変更(`amm-profile`)。旧形式の信頼記録は一度だけ再確認になる。承認時はダイアログ表示時点とバイト単位で同一のファイルだけを信頼済みに記録する
 - ペインのリサイズ(「並び順をリセット」でのズーム解除、ペイン追加時のグリッド再計算等)直後にターミナル表示が真っ黒(カーソルのみ)になり、既存の出力が見えなくなる不具合の対症療法(`term.refresh()`によるリサイズ後の強制再描画を追加)。ユーザー報告・実機スクリーンショットで再現を確認したが、リリースビルドはdevtoolsフィーチャー未設定でDevToolsが使えず、単一インスタンス制限で独立したCDPデバッグ用インスタンスも起動できなかったため、根本原因の完全な特定・修正確認には至っていない。次回インストール後の実機確認が必要
