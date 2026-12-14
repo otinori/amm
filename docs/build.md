@@ -132,9 +132,9 @@ src/apps/Amm/
 │       ├── wait_detect.rs       … 入力待ち判定(WaitPatternDetector)
 │       ├── input_history.rs     … 送信履歴(history.json)
 │       └── bin/amm-mcp/         … MCP stdio bridge / CLI / REPL → amm-mcp.exe
-├── public/                       … フロントエンド(index.html / style.css、xterm.js同梱。JSは責務別7ファイルに分割:
+├── public/                       … フロントエンド(index.html / style.css、xterm.js同梱。JSは責務別8ファイルに分割:
 │                                      pane-layout.js/pane-lifecycle.js/send-helpers.js/dialogs-quick-stats.js/
-│                                      dialogs-profile-mcp.js/input-history.js/events-integration.js)
+│                                      dialogs-profile-mcp.js/dialogs-recall.js/input-history.js/events-integration.js)
 └── resources/                    … インストーラへバンドルするリソースのステージ(.gitkeep以外はgitignore)
 src/modules/Amm.PowerShell/       … PowerShellスクリプトモジュール(.psm1、コンパイル不要)
 tools/publish-tauri.cmd / build-installer-tauri.cmd … publish/インストーラビルドスクリプト

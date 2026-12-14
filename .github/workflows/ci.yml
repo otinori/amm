@@ -38,3 +38,10 @@ jobs:
       - name: Test
         working-directory: src/apps/Amm/src-tauri
         run: cargo test --locked --lib
+
+      - name: Test libraries
+        shell: bash
+        run: |
+          for c in amm-profile amm-recall amm-launch; do
+            (cd "src/libs/$c" && cargo test --locked)
+          done

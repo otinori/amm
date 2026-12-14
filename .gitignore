@@ -90,3 +90,6 @@ reference/**/shots*/
 
 # Claude Code runtime state
 .claude/scheduled_tasks.lock
+
+# graphify の出力
+graphify-out/

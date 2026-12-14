@@ -16,7 +16,7 @@ cargo test  -j 2 --manifest-path src/apps/Amm/src-tauri/Cargo.toml
 ```
 
 - 配布物: `tools\build-installer-tauri.cmd`（Windows）、`tools/build-installer-tauri-macos.sh`（macOS）。出力は `artifacts/`。
-- CI（Windows）: `cargo build --locked --all-targets` と `cargo test --locked --lib`。
+- CI（Windows）: `cargo build --locked --all-targets` と `cargo test --locked --lib`、`src/libs/` の各クレートの `cargo test --locked`。
 - 詳細は `docs/build.md`。
 
 ## 構成
@@ -42,7 +42,7 @@ cargo test  -j 2 --manifest-path src/apps/Amm/src-tauri/Cargo.toml
 
 - 公開リポジトリ。キー・トークン・個人情報・ローカルの絶対パスをコミットしない。サンプル設定ファイルも対象。
 - `src/libs/` の各クレートは独自の `Cargo.lock` を持つ。`amm-profile` の依存を変えたら、アプリと `amm-launch` の lock も更新する。
-- CI は `amm-launch` をビルドしない。変更したら手元で確認する。
+- CI は Windows のみ。`amm-launch` の Unix 側は CI で確認されない。
 - `tauri` と `windows` クレートは版を合わせる（ずれると `HWND` の型不一致でコンパイルできない）。
 - `tools/*.sh` は実行権限（100755）と LF を保つ。失うと macOS のリリースが失敗する。
 - `src/` か `tools/` を変える PR は、公開プレリリース `v<版>-prN` を自動で作る。

@@ -36,7 +36,7 @@ depends_on: []
 # 規則
 
 - **PKG-01** ビルドは `cargo build -j 2` 推奨（並列度が高いと環境によって強制終了される）。`artifacts/` に成果物を集約（gitignore）。
-- **PKG-02** CI（`ci.yml`）: `windows-latest` で `cargo build --locked --all-targets` と `cargo test --locked --lib`。ワークフローには `concurrency` を必ず付ける。
+- **PKG-02** CI（`ci.yml`）: `windows-latest` で `cargo build --locked --all-targets` と `cargo test --locked --lib`、`src/libs/` 3 クレートの `cargo test --locked`。ワークフローには `concurrency` を必ず付ける。
 - **PKG-03** `release.yml`: バージョン算出（ubuntu）→ Windows / macOS のリリースビルド。`pr-prerelease.yml`: PR 用のプレリリース成果物。
 - **PKG-04** Unix 側のコードは CI（macOS ランナー）でのみビルドされる。ローカルでは Windows 版のみ検証。
 - **PKG-05** 脆弱性対応: `SECURITY.md`（Private vulnerability reporting）。dependabot（cargo / github-actions、週次）と CodeQL（rust / javascript-typescript / actions、push・PR・週次）を設定済み。
