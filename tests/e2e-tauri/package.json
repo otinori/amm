@@ -1,0 +1,10 @@
+{
+  "name": "amm-e2e-tauri",
+  "private": true,
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "playwright": "1.61.1"
+  }
+}

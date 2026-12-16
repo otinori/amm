@@ -2,6 +2,19 @@
 // commit/push confirmation flow, and closePane. Split out of app.js
 // (2026-07-26 architecture-bloat cleanup). No behavior change, pure move.
 
+const pendingPtyOutput = new Map();
+const MAX_PENDING_PTY_CHARS = 64 * 1024;
+
+function bufferPtyOutput(paneId, data) {
+  let pending = pendingPtyOutput.get(paneId);
+  if (!pending) {
+    pending = { data: '', expiry: setTimeout(() => pendingPtyOutput.delete(paneId), 10_000) };
+    pendingPtyOutput.set(paneId, pending);
+  }
+  // Preserve the first bytes, including ConPTY's startup cursor position request.
+  pending.data += data.slice(0, MAX_PENDING_PTY_CHARS - pending.data.length);
+}
+
 async function createPane(rect, opts) {
   const displayId = rect?.displayId ?? nextDisplayId++;
   nextDisplayId = Math.max(nextDisplayId, displayId + 1);
@@ -85,11 +98,7 @@ async function createPane(rect, opts) {
   // Rust side before emitting amm-pane-opened - reuse that pane_id instead
   // of spawning a second, orphaned pty.
   pane.paneId = opts?.existingPaneId ?? (await invoke('pty_spawn'));
-  panesById.set(pane.paneId, pane);
   pane.el.dataset.paneId = pane.paneId;
-  await invoke('pty_resize', { paneId: pane.paneId, cols: term.cols, rows: term.rows }).catch((err) => console.error('pty_resize failed:', err));
-  setPaneState(pane, 'Running');
-  updatePaneVisual(pane);
 
   term.onData((data) => {
     invoke('pty_write', { paneId: pane.paneId, data }).catch((err) => console.error('pty_write failed:', err));
@@ -107,6 +116,19 @@ async function createPane(rect, opts) {
     invoke('notify_pane_state', { paneId: pane.paneId, state }).catch(() => {});
     return true;
   });
+
+  // Wire terminal replies before delivering any startup output. ConPTY can
+  // wait for xterm's cursor position reply before producing shell output.
+  setPaneState(pane, 'Running');
+  panesById.set(pane.paneId, pane);
+  const pending = pendingPtyOutput.get(pane.paneId);
+  if (pending) {
+    clearTimeout(pending.expiry);
+    pendingPtyOutput.delete(pane.paneId);
+    term.write(pending.data);
+  }
+  await invoke('pty_resize', { paneId: pane.paneId, cols: term.cols, rows: term.rows }).catch((err) => console.error('pty_resize failed:', err));
+  updatePaneVisual(pane);
 
   // spec: quick-command-register's 右クリックコンテキストメニュー. Capture
   // phase (found via live CDP testing, phase 8.2): xterm.js attaches its own
