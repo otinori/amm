@@ -9,6 +9,7 @@ sources:
   - src/apps/Amm/src-tauri/src/commands_misc.rs  # launch_profile_pane / rename_pane_nickname
   - src/apps/Amm/public/pane-layout.js
   - src/apps/Amm/public/pane-lifecycle.js
+  - src/apps/Amm/public/events-integration.js   # 起動時のペイン補充
 depends_on: [PRF, WAIT, MCP, TRU]
 ---
 
@@ -51,6 +52,9 @@ depends_on: [PRF, WAIT, MCP, TRU]
 - **PM-08** 同じプロファイルの起動番号（instance）は「生存している同名 nickname 参加者数 + 1」。名前変更時は再採番する。
 - **PM-09** ペインのタイトル（label）は、`title` 引数 > `windowGeometry` の `name` > nickname > プロファイル名 > コマンド名 > `pane` の順。
 - **PM-10** タイトルバー色は、プロファイルの `titleBarColor` > コマンドタイプの既定色（ClaudeCode `#5a3a2d` / Codex `#2d4a3a` / CopilotCli `#3a2d5a` / AntigravityCli `#2d3a5a`）。
+
+- **PM-23** 起動時に自動生成するペインは、使用中の `.amm` の各プロファイルの `autoStartCount` に従う。承認済みの内容だけを対象とし、同じプロファイルの生存ペインが設定数に足りない分だけ起動する。前回の生存ペイン数やブラウザーの `localStorage` を使った ad-hoc ペインの復元は行わない。外部 `.amm` の承認は [TRU](profile-trust-autostart.md) に従う。
+- **PM-24** ペイン登録前の PTY 出力をペイン ID ごとに一時保持し、xterm の入力ハンドラを設定した後で受信順に渡す。Windows では、この順序により ConPTY の起動時のカーソル位置問い合わせに応答できる。
 
 ## 配置・操作
 - **PM-11** タイル配置: 生存ペイン数 n に対し `rows = max(1, floor(√n))`、`cols = ceil(n / rows)`。最終行はその行のペイン数で均等割り、端数は最後のセルが吸収する。停止中（Stopped）のペインは配置対象外。
@@ -100,4 +104,4 @@ depends_on: [PRF, WAIT, MCP, TRU]
 - `pty.rs`: Unix のプロセスグループ検証（`unix_process_group_tests`）。
 - `profile.rs`: 解決・引数・chcp ラッパー（`build_chcp_wrapped_command_*`、メタ文字インジェクション検証を含む）。
 - `mcp.rs`: `resolve_targets_tests`。
-- 画面側ロジックの自動テストはない（`tests/e2e-tauri` は旧リポジトリで手動検証用）。
+- Windows GUI の回帰テストは、プロファイルの自動起動とペインの再描画を実アプリで確認する。 [実行手順](../../tests/e2e-tauri/README.md)

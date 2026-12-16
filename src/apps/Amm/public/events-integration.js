@@ -7,8 +7,10 @@
 // move.
 
 listen('pty-data', (event) => {
-  const pane = panesById.get(event.payload.paneId);
-  if (pane) pane.term.write(event.payload.data);
+  const { paneId, data } = event.payload;
+  const pane = panesById.get(paneId);
+  if (pane) pane.term.write(data);
+  else bufferPtyOutput(paneId, data);
 });
 
 // MCP pane/open (spec: pane-management, mcp-server): the pty already exists
