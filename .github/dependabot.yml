@@ -20,3 +20,7 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    groups:
+      # init と analyze は同じ版でないと失敗するため、まとめて更新する
+      codeql-action:
+        patterns: ["github/codeql-action/*"]
