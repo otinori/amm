@@ -49,19 +49,20 @@
 <script src="addon-fit.js"></script>
 <script src="addon-unicode11.js"></script>
 <!--
-  app.js (2026-07-26 architecture-bloat cleanup, review finding: single
-  3429-line file, no internal module boundaries) split into 7 classic
-  scripts sharing one global scope. Load order below must match the
-  original file's top-to-bottom order exactly - later scripts reference
-  functions/consts declared earlier (safe: all real cross-references
-  happen inside callbacks/listeners that only run after every script here
-  has finished loading, not at top-level parse time).
+  These classic scripts share a global scope. Load shared helpers and
+  dialogs before the event handlers and startup code in events-integration.js.
 -->
 <script src="pane-layout.js"></script>
 <script src="pane-lifecycle.js"></script>
 <script src="send-helpers.js"></script>
 <script src="dialogs-quick-stats.js"></script>
-<script src="dialogs-profile-mcp.js"></script>
+<script src="command-arguments.js"></script>
+<script src="dialogs-import-export.js"></script>
+<script src="dialogs-mcp-gateway.js"></script>
+<script src="dialogs-cli-registration.js"></script>
+<script src="dialogs-command-editor.js"></script>
+<script src="dialogs-command-manager.js"></script>
+<script src="dialogs-general-settings.js"></script>
 <script src="dialogs-recall.js"></script>
 <script src="input-history.js"></script>
 <script src="events-integration.js"></script>

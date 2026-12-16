@@ -6,7 +6,7 @@ platforms: [windows, macos]
 sources:
   - src/apps/Amm/src-tauri/src/profile.rs
   - src/apps/Amm/src-tauri/src/commands_profile.rs
-  - src/apps/Amm/public/dialogs-profile-mcp.js
+  - src/apps/Amm/public/dialogs-import-export.js
 depends_on: [PRF, TRU, GW]
 ---
 

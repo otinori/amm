@@ -969,7 +969,7 @@ function confirmUnsavedProfileChanges(path) {
   // spec: pane-management's「コマンドタイプ」タブ(ユーザー要望) - 型プリセット
   // はRust側(profile.rs::load_command_type_presets)がFile>開くとは独立した
   // アプリ全体設定として保持する。起動時に一度取得してキャッシュし、
-  // commandTypePresets()/commandTypeLabels()(dialogs-profile-mcp.js)へ同期的に
+  // commandTypePresets()/commandTypeLabels()(dialogs-command-editor.js)へ同期的に
   // 提供する(全呼び出し元が同期前提のため)。コマンドタイプ編集画面でOKした
   // 際もこのキャッシュをその場で更新し、再起動なしに反映する。
   cachedCommandTypePresets = await invoke('get_command_type_presets').catch(() => []);

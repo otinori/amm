@@ -45,7 +45,7 @@ pub fn default_title_bar_color_for_type(command_type: &str) -> Option<&'static s
 // profiles.ammとは独立、ユーザーとの相談で決定 - profiles.ammを流用すると
 // ファイル切り替えのたびに中身が変わってしまい、コマンドタイプがどこに
 // 保存されたか分かりにくくなるため)。ファイルが存在しなければプラット
-// フォーム別の既定値(旧: dialogs-profile-mcp.jsのCOMMAND_TYPE_PRESETS_
+// フォーム別の既定値(旧: JS の COMMAND_TYPE_PRESETS_
 // WINDOWS/_MACOS)を返す。
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

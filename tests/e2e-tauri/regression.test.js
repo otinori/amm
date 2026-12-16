@@ -1,7 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createConnection } = require('node:net');
-const { join } = require('node:path');
+const { writeFile } = require('node:fs/promises');
+const { dirname, join } = require('node:path');
 const { createInterface } = require('node:readline');
 const { expect } = require('playwright/test');
 const { invoke, withAmm } = require('./amm-session');
@@ -177,5 +178,79 @@ test('the stdio gateway discovers and forwards a fixture tool after startup appr
       lines.close();
       socket.destroy();
     }
+  });
+});
+
+test('split dialog scripts preserve toolbar flows and their save and cancel behavior', windowsOnly, async () => {
+  await withAmm({ profiles: [shell] }, async ({ page }) => {
+    const modal = page.locator('.modal-box');
+    const button = (name) => modal.getByRole('button', { name, exact: true });
+    const field = (label) => modal.locator('.modal-field').filter({
+      has: page.getByText(label, { exact: true }),
+    }).locator('input, select, textarea');
+    const openMenuItem = async (menu, item) => {
+      await page.locator(menu).click();
+      await page.locator('.ctx-menu-item').filter({ hasText: item }).click();
+    };
+
+    await openMenuItem('#btn-command-menu', 'コマンドを管理...');
+    await button('コマンドタイプ').click();
+    await expect(button('既定値に戻す')).toBeVisible();
+    await button('コマンド').click();
+    await button('編集...').click();
+    await field('名前 (Name) *').fill('Working copy only');
+    await field('引数 (スペース区切り)').fill('/d "two words"');
+    await button('OK').click();
+    await expect(modal.getByText('Working copy only', { exact: false })).toBeVisible();
+    await button('エクスポート...').click();
+    await expect(modal.getByText('コマンドのエクスポート', { exact: true })).toBeVisible();
+    await expect(modal.getByText('Working copy only', { exact: false })).toBeVisible();
+    await button('すべて解除').click();
+    await expect(modal.getByRole('checkbox')).not.toBeChecked();
+    await button('キャンセル').click();
+    const importPath = join(dirname(await invoke(page, 'get_active_profiles_path')), 'import.ammprofiles');
+    await writeFile(importPath, JSON.stringify({
+      version: 1,
+      profiles: [{ ...shell, name: 'Imported test command', autoStartCount: 2 }],
+    }));
+    // Exercise the real import preview and review text without automating the OS file picker.
+    const [imported] = await invoke(page, 'preview_import_profiles', { path: importPath });
+    const review = await page.evaluate((profile) => describeProfileForReview(profile), imported);
+    assert.match(review, /Imported test command/);
+    assert.match(review, /自動起動数: 2 \(取り込み時は 0 に無効化されます\)/);
+    await button('キャンセル').click();
+    const profiles = await invoke(page, 'list_profiles');
+    assert.deepEqual(profiles.map(({ name, args }) => ({ name, args })), [{ name: profileName, args: shell.args }]);
+
+    await openMenuItem('#btn-settings-menu', 'MCP ゲートウェイ設定...');
+    await button('追加...').last().click();
+    await field('識別名 (*)').fill('dialog-regression');
+    await field('種別').selectOption('http');
+    await expect(field('URL (*)')).toBeVisible();
+    await expect(field('コマンド (*)')).toBeHidden();
+    await field('種別').selectOption('stdio');
+    await field('コマンド (*)').fill('cmd.exe');
+    await field('引数').fill('/d "two words"');
+    await modal.getByRole('checkbox', { name: 'amm 起動時に自動起動 (http は接続) する' }).uncheck();
+    await button('OK').click();
+    await expect(modal.getByText('dialog-regression', { exact: false })).toBeVisible();
+    await button('OK').click();
+    await expect.poll(async () => (await invoke(page, 'list_file_mcp_servers')).find((server) => server.name === 'dialog-regression'))
+      .toMatchObject({ type: 'stdio', args: ['/d', 'two words'], autoStart: false });
+
+    await openMenuItem('#btn-settings-menu', 'CLI への MCP 登録...');
+    await expect(modal.getByText('CLI への MCP / フック登録', { exact: true })).toBeVisible();
+    await expect(modal.getByRole('checkbox')).toHaveCount(8);
+    await button('キャンセル').click();
+
+    const initial = await invoke(page, 'get_format_settings');
+    await openMenuItem('#btn-general-settings-menu', '全般設定...');
+    await field('コメント記号 (CSV)').fill(';;,##');
+    await button('キャンセル').click();
+    assert.deepEqual(await invoke(page, 'get_format_settings'), initial);
+    await openMenuItem('#btn-general-settings-menu', '全般設定...');
+    await field('コメント記号 (CSV)').fill(';;,##');
+    await button('OK').click();
+    await expect.poll(() => invoke(page, 'get_format_settings')).toMatchObject({ commentPrefixes: [';;', '##'] });
   });
 });

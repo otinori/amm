@@ -5,7 +5,7 @@ status: implemented
 platforms: [windows, macos]
 sources:
   - src/apps/Amm/src-tauri/src/mcp_cli.rs
-  - src/apps/Amm/public/dialogs-profile-mcp.js
+  - src/apps/Amm/public/dialogs-cli-registration.js
 depends_on: [MCP, HOOK]
 ---
 
