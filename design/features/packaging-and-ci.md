@@ -40,8 +40,9 @@ depends_on: []
 - **PKG-03** `release.yml`: バージョン算出（ubuntu）→ Windows / macOS のリリースビルド。`pr-prerelease.yml`: PR 用のプレリリース成果物。
 - **PKG-04** Unix 側のコードは CI（macOS ランナー）でのみビルドされる。ローカルでは Windows 版のみ検証。
 - **PKG-05** 脆弱性対応: `SECURITY.md`（Private vulnerability reporting）。dependabot（cargo / github-actions、週次）と CodeQL（rust / javascript-typescript / actions、push・PR・週次）を設定済み。
-- **PKG-06** ワークフローは `permissions: contents: read` を既定とし、リリース系ジョブ（下書きを参照する `compute-version` を含む）のみ `contents: write`。アクションはコミット SHA で固定し、`persist-credentials: false`。fork と Dependabot の PR はプレリリースをビルドしない。プレリリースは `src/**` か `tools/**` を変える PR のみ（`workflow_dispatch` は制限なし）。
+- **PKG-06** ワークフローは `permissions: contents: read` を既定とし、リリース系ジョブ（下書きを参照する `compute-version` を含む）のみ `contents: write`。アクションはコミット SHA で固定し、`persist-credentials: false`。fork と Dependabot の PR はプレリリースをビルドしない。プレリリースは `src/**` か `tools/**` を変える PR のみ（手動実行ではオープンかつマージ可能な PR を指定し、そのマージ結果からビルドする）。
 - **PKG-07** `THIRD-PARTY-NOTICES.md` は `tools/gen-third-party-notices.py` で生成する。
+- **PKG-08** PR のプレリリースは両 OS を同じコミットからビルドし、4 種の成果物が揃ってから公開する。再ビルドではドラフトで成果物を入れ替え、同じ PR タグがビルド元コミットを指すことを確認してから公開する。PR タグは正式リリースのタグトリガーから除外する。
 
 # 既知の制約
 
