@@ -53,7 +53,7 @@ amm は、Claude Code / Codex / Copilot CLI / Gemini 系などの対話型 CLI �
 
 # フロントエンド構成
 
-`public/index.html` が 7 つの classic script を **この順で**読み込む（同一グローバルスコープ。順序を変えない）。
+`public/index.html` が classic script を **この順で**読み込む（同一グローバルスコープ。順序を変えない）。
 
 | ファイル | 責務 |
 |---|---|
@@ -61,7 +61,13 @@ amm は、Claude Code / Codex / Copilot CLI / Gemini 系などの対話型 CLI �
 | `pane-lifecycle.js` | `createPane` / `closePane` / git ガード |
 | `send-helpers.js` | 送信テキスト取得・行ごと送信・送信先解決 |
 | `dialogs-quick-stats.js` | モーダル基盤・コンテキストメニュー・クイック送信登録・ペインメニュー |
-| `dialogs-profile-mcp.js` | コマンド管理 / インポート・エクスポート / MCP ゲートウェイ / CLI 登録 / 全般設定 |
+| `command-arguments.js` | コマンド引数の表示・入力変換 |
+| `dialogs-import-export.js` | プロファイルと MCP サーバー定義のインポート・エクスポート |
+| `dialogs-mcp-gateway.js` | MCP サーバーの追加・編集・状態表示 |
+| `dialogs-cli-registration.js` | CLI への MCP とフックの登録 |
+| `dialogs-command-editor.js` | コマンドの追加・編集とプリセットの適用 |
+| `dialogs-command-manager.js` | コマンド一覧・コマンドタイプの管理とペイン固有の設定 |
+| `dialogs-general-settings.js` | 送信書式・クイック送信・エディタ連携の全般設定 |
 | `dialogs-recall.js` | 文脈の復元ダイアログ・指示の記録 |
 | `input-history.js` | 共通入力欄のキー処理・履歴ドロップダウン |
 | `events-integration.js` | バックエンドイベントの受信・ドロップ・メニュー・承認オーバーレイ・終了フロー・起動処理 |

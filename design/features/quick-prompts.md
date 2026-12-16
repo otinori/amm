@@ -6,7 +6,7 @@ platforms: [windows, macos]
 sources:
   - src/apps/Amm/src-tauri/src/commands_misc.rs
   - src/apps/Amm/public/dialogs-quick-stats.js
-  - src/apps/Amm/public/dialogs-profile-mcp.js
+  - src/apps/Amm/public/dialogs-general-settings.js
 depends_on: [SND, STO]
 ---
 

@@ -4,7 +4,8 @@ title: コマンド（プロファイル）管理と起動フロー
 status: implemented
 platforms: [windows, macos]
 sources:
-  - src/apps/Amm/public/dialogs-profile-mcp.js   # openCommandManagerDialog 他
+  - src/apps/Amm/public/dialogs-command-editor.js
+  - src/apps/Amm/public/dialogs-command-manager.js   # openCommandManagerDialog 他
   - src/apps/Amm/public/events-integration.js    # 起動メニュー
   - src/apps/Amm/src-tauri/src/commands_profile.rs
 depends_on: [PRF, TRU, PM]
