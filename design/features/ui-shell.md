@@ -8,7 +8,7 @@ sources:
   - src/apps/Amm/public/style.css
   - src/apps/Amm/public/events-integration.js
   - src/apps/Amm/public/dialogs-quick-stats.js
-  - src/apps/Amm/public/dialogs-profile-mcp.js
+  - src/apps/Amm/public/dialogs-general-settings.js
 depends_on: [PM, CMD, APR, GIT, PRF]
 ---
 

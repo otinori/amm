@@ -6,7 +6,7 @@ platforms: [windows, macos]
 sources:
   - src/apps/Amm/src-tauri/src/hook_cli.rs
   - src/apps/Amm/src-tauri/src/bin/amm-mcp/
-  - src/apps/Amm/public/dialogs-profile-mcp.js   # openCliRegistrationDialog
+  - src/apps/Amm/public/dialogs-cli-registration.js   # openCliRegistrationDialog
 depends_on: [MCP, APR, WAIT]
 ---
 

@@ -6,7 +6,7 @@ platforms: [windows, macos]
 sources:
   - src/apps/Amm/src-tauri/src/gateway.rs
   - src/apps/Amm/src-tauri/src/mcp.rs
-  - src/apps/Amm/public/dialogs-profile-mcp.js
+  - src/apps/Amm/public/dialogs-mcp-gateway.js
 depends_on: [MCP, PRF, IMP]
 ---
 
