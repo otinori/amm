@@ -161,21 +161,21 @@ pub struct ManagedMcpHttpServer {
   tools: Mutex<Vec<Value>>,
   last_error: Mutex<Option<String>>,
   session_id: Mutex<Option<String>>,
-  client: reqwest::Client,
+  client: Result<reqwest::Client, reqwest::Error>,
   next_id: AtomicU64,
 }
 
 impl ManagedMcpHttpServer {
   fn new(config: McpServerConfig) -> Self {
-    let client = reqwest::Client::builder()
-      .danger_accept_invalid_certs(config.skip_tls_verify)
-      .build()
-      // A builder failure here (e.g. TLS backend init trouble) shouldn't
-      // panic the whole gateway - fall back to a default client, which will
-      // then simply fail every request with a normal connection/TLS error
-      // that connect() surfaces as this server's last_error like any other
-      // unreachable endpoint.
-      .unwrap_or_else(|_| reqwest::Client::new());
+    // Keep the Mozilla root store used by reqwest 0.12's rustls-tls feature.
+    // A setup failure is reported by this server's next request.
+    let client = webpki_root_certs::TLS_SERVER_ROOT_CERTS.iter()
+      .map(|cert| reqwest::Certificate::from_der(cert.as_ref()))
+      .collect::<Result<Vec<_>, _>>()
+      .and_then(|roots| reqwest::Client::builder()
+        .tls_certs_only(roots)
+        .tls_danger_accept_invalid_certs(config.skip_tls_verify)
+        .build());
     ManagedMcpHttpServer {
       name: config.name.clone(),
       config,
@@ -227,7 +227,8 @@ async fn send_json_rpc(process: &ManagedMcpHttpServer, method: &str, params: Val
   let id = process.next_id.fetch_add(1, Ordering::SeqCst);
   let body = json!({ "jsonrpc": "2.0", "id": id, "method": method, "params": params });
 
-  let mut req = process.client.post(url).header("Content-Type", "application/json").header("Accept", "application/json, text/event-stream").json(&body);
+  let client = process.client.as_ref().map_err(|e| format!("HTTP client setup failed: {e}"))?;
+  let mut req = client.post(url).header("Content-Type", "application/json").header("Accept", "application/json, text/event-stream").json(&body);
   if let Some(headers) = &process.config.headers {
     for (k, v) in headers {
       req = req.header(k.as_str(), v.as_str());

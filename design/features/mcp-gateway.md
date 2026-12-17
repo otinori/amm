@@ -37,4 +37,4 @@ Tauri: `gateway_server_infos` `list_global_mcp_servers` `list_file_mcp_servers` 
 # セキュリティ
 
 - stdio サーバーの `command` / `env` は任意コマンド実行。自動起動は承認ゲートの対象（GW-04）。
-- HTTP の `skipTlsVerify` は利用者が明示した場合のみ。
+- HTTPS は Mozilla のルート証明書で検証する。`skipTlsVerify` は利用者が明示したサーバーにだけ適用する。
