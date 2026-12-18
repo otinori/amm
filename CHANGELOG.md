@@ -7,6 +7,17 @@ All notable changes to this project are documented here (Keep a Changelog / SemV
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-18
+
+### 修正
+- Windows で、ペイン起動直後に ConPTY が出力した内容が表示されないことがある問題を修正しました。
+- Windows 実アプリで、プロファイルの自動起動、ペイン再描画、MCP ゲートウェイを検証する回帰テストを追加しました。
+
+### 変更
+- コマンド、プロファイル、MCP、全般設定のダイアログ処理を責務別に分割しました。
+- Tauri、Tokio、Windows API バインディング、HTTP クライアントなどを更新し、同梱ライセンス一覧を更新しました。
+- Windows と macOS のプレリリースは、同じコミットから生成した成果物をまとめて公開します。
+
 ## [1.2.1] - 2026-12-09
 
 ### Added (未検証: GUI は実機確認待ち)
