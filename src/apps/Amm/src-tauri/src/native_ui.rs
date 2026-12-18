@@ -71,6 +71,13 @@ fn save_tray_notify_enabled(enabled: bool) {
   }
 }
 
+#[cfg(windows)]
+fn native_hwnd(window: &tauri::WebviewWindow) -> tauri::Result<windows::Win32::Foundation::HWND> {
+  // Tauri and amm can depend on different windows crate versions. Carry the
+  // native handle across that boundary without taking ownership of it.
+  window.hwnd().map(|hwnd| windows::Win32::Foundation::HWND(hwnd.0))
+}
+
 // Taskbar-flash for attention state (spec: pane-management "入力待ち状態の可視化"
 // scenario "attentionのタスクバー点滅"). Ported as-is from
 // reference/poc-tauri-terminal, verified on real Windows hardware there.
@@ -94,7 +101,7 @@ fn flash_taskbar_icon(hwnd: windows::Win32::Foundation::HWND) {
 pub(crate) fn flash_window(window: tauri::WebviewWindow) -> Result<(), String> {
   #[cfg(windows)]
   {
-    let hwnd = window.hwnd().map_err(|e| e.to_string())?;
+    let hwnd = native_hwnd(&window).map_err(|e| e.to_string())?;
     flash_taskbar_icon(hwnd);
   }
   #[cfg(target_os = "macos")]
@@ -458,7 +465,7 @@ pub(crate) fn install_amm_system_menu(window: &tauri::WebviewWindow) -> windows:
     AppendMenuW, CreatePopupMenu, DeleteMenu, GetSystemMenu, MF_BYCOMMAND, MF_POPUP, MF_SEPARATOR, MF_STRING,
   };
 
-  let hwnd = window.hwnd().map_err(|_| windows::core::Error::from(windows::Win32::Foundation::E_FAIL))?;
+  let hwnd = native_hwnd(window).map_err(|_| windows::core::Error::from(windows::Win32::Foundation::E_FAIL))?;
   unsafe {
     let hmenu = GetSystemMenu(hwnd, false);
 
@@ -541,7 +548,7 @@ unsafe extern "system" fn amm_subclass_proc(
 #[cfg(windows)]
 pub(crate) fn install_amm_syscommand_hook(window: &tauri::WebviewWindow, app_handle: tauri::AppHandle) -> windows::core::Result<()> {
   use windows::Win32::UI::Shell::SetWindowSubclass;
-  let hwnd = window.hwnd().map_err(|_| windows::core::Error::from(windows::Win32::Foundation::E_FAIL))?;
+  let hwnd = native_hwnd(window).map_err(|_| windows::core::Error::from(windows::Win32::Foundation::E_FAIL))?;
   // Leaked intentionally: lives for the app's lifetime, same as the window itself.
   let boxed = Box::new(app_handle);
   let refdata = Box::into_raw(boxed) as usize;
