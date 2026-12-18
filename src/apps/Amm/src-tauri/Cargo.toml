@@ -1,6 +1,6 @@
 [package]
 name = "amm"
-version = "1.2.1"
+version = "1.2.2"
 description = "amm: Windows-native multi-AI-CLI multiplexer"
 authors = ["otinori"]
 license = "Apache-2.0"
